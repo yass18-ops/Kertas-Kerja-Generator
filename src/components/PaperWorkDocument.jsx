@@ -372,6 +372,13 @@ const PaperWorkDocument = ({ data }) => {
   const totalIncome = data.financials.income.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
   const totalExpenses = data.financials.expenses.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
 
+  const itineraryDays = Array.isArray(data.itinerary)
+    ? data.itinerary
+    : (data.itinerary ? [data.itinerary] : []);
+
+  const uniqueTimeRanges = [...new Set(itineraryDays.map(day => day?.timeRange?.trim()).filter(Boolean))];
+  const summaryTimeRange = uniqueTimeRanges.length === 1 ? uniqueTimeRanges[0] : 'Rujuk Lampiran B';
+
   return (
     <Document>
       {/* Cover Page */}
@@ -462,7 +469,7 @@ const PaperWorkDocument = ({ data }) => {
               <View style={styles.colonRow}>
                 <Text style={styles.colonLabel}>Masa</Text>
                 <Text style={styles.colonSeparator}>:</Text>
-                <Text style={styles.colonValue}>{data.itinerary.timeRange || 'Rujuk Lampiran B'}</Text>
+                <Text style={styles.colonValue}>{summaryTimeRange}</Text>
               </View>
               <View style={styles.colonRow}>
                 <Text style={styles.colonLabel}>Peserta</Text>
@@ -536,13 +543,13 @@ const PaperWorkDocument = ({ data }) => {
         <View style={styles.horizontalRule} />
 
         <View style={styles.centeredContainer}>
-          <View style={{ marginBottom: 15, alignItems: 'center' }}>
+          <View wrap={false} style={{ marginBottom: 15, alignItems: 'center' }}>
             <Text style={styles.centeredBoldText}>PENAUNG</Text>
             <Text style={styles.centeredText}>{sanitizeName(data.committee.patron.name)}</Text>
             <Text style={styles.centeredText}>{data.committee.patron.role}</Text>
           </View>
 
-          <View style={{ marginBottom: 15, alignItems: 'center' }}>
+          <View wrap={false} style={{ marginBottom: 15, alignItems: 'center' }}>
             <Text style={styles.centeredBoldText}>PENASIHAT</Text>
             <Text style={styles.centeredText}>{sanitizeName(data.committee.advisor.name)}</Text>
             <Text style={styles.centeredText}>{data.committee.advisor.role}</Text>
@@ -551,7 +558,7 @@ const PaperWorkDocument = ({ data }) => {
             ) : null}
           </View>
 
-          <View style={{ marginBottom: 15, alignItems: 'center' }}>
+          <View wrap={false} style={{ marginBottom: 15, alignItems: 'center' }}>
             <Text style={styles.centeredBoldText}>PENYELARAS</Text>
             <Text style={styles.centeredText}>{sanitizeName(data.committee.coordinator.name)}</Text>
             <Text style={styles.centeredText}>{data.committee.coordinator.role}</Text>
@@ -560,18 +567,32 @@ const PaperWorkDocument = ({ data }) => {
             ) : null}
           </View>
 
-          <View style={{ marginBottom: 15, alignItems: 'center' }}>
+          <View wrap={false} style={{ marginBottom: 15, alignItems: 'center' }}>
             <Text style={styles.centeredBoldText}>PENGARAH</Text>
             <Text style={styles.centeredText}>{sanitizeName(data.committee.director.name)} ({data.committee.director.matric})</Text>
           </View>
 
-          <View style={{ marginBottom: 15, alignItems: 'center' }}>
+          {data.committee.deputyDirector?.name ? (
+            <View wrap={false} style={{ marginBottom: 15, alignItems: 'center' }}>
+              <Text style={styles.centeredBoldText}>TIMBALAN PENGARAH</Text>
+              <Text style={styles.centeredText}>{sanitizeName(data.committee.deputyDirector.name)} ({data.committee.deputyDirector.matric})</Text>
+            </View>
+          ) : null}
+
+          <View wrap={false} style={{ marginBottom: 15, alignItems: 'center' }}>
             <Text style={styles.centeredBoldText}>SETIAUSAHA</Text>
             <Text style={styles.centeredText}>{sanitizeName(data.committee.secretary.name)} ({data.committee.secretary.matric})</Text>
           </View>
 
+          {data.committee.treasurer?.name ? (
+            <View wrap={false} style={{ marginBottom: 15, alignItems: 'center' }}>
+              <Text style={styles.centeredBoldText}>BENDAHARI</Text>
+              <Text style={styles.centeredText}>{sanitizeName(data.committee.treasurer.name)} ({data.committee.treasurer.matric})</Text>
+            </View>
+          ) : null}
+
           {data.committee.subCommittees.map((sub, idx) => (
-            <View key={idx} style={{ marginBottom: 15, alignItems: 'center' }}>
+            <View key={idx} wrap={false} style={{ marginBottom: 15, alignItems: 'center' }}>
               <Text style={styles.centeredBoldText}>{sub.roleName.toUpperCase()}</Text>
               {sub.members.map((m, midx) => (
                 <Text key={midx} style={styles.centeredText}>{sanitizeName(m.name)} ({m.matric})</Text>
@@ -588,36 +609,48 @@ const PaperWorkDocument = ({ data }) => {
         <Text style={styles.appendixTitle}>{data.eventMeta.programName}</Text>
         <View style={styles.horizontalRule} />
 
-        <View style={{ marginBottom: 15 }}>
-          <View style={styles.colonRow}>
-            <Text style={styles.colonLabel}>TARIKH</Text>
-            <Text style={styles.colonSeparator}>:</Text>
-            <Text style={[styles.colonValue, styles.bold]}>{data.itinerary.date.toUpperCase()}</Text>
-          </View>
-          <View style={styles.colonRow}>
-            <Text style={styles.colonLabel}>MASA</Text>
-            <Text style={styles.colonSeparator}>:</Text>
-            <Text style={[styles.colonValue, styles.bold]}>{data.itinerary.timeRange.toUpperCase()}</Text>
-          </View>
-          <View style={styles.colonRow}>
-            <Text style={styles.colonLabel}>TEMPAT</Text>
-            <Text style={styles.colonSeparator}>:</Text>
-            <Text style={[styles.colonValue, styles.bold]}>{data.itinerary.venue.toUpperCase()}</Text>
-          </View>
-        </View>
+        {itineraryDays.map((day, dayIdx) => {
+          const activities = day.activities || [];
+          const shouldWrapDay = activities.length > 18;
+          return (
+            <View
+              key={dayIdx}
+              wrap={shouldWrapDay}
+              style={dayIdx > 0 ? { marginTop: 15 } : undefined}
+            >
+              <View wrap={false} minPresenceAhead={160} style={{ marginBottom: 15 }}>
+                <View style={styles.colonRow}>
+                  <Text style={styles.colonLabel}>TARIKH</Text>
+                  <Text style={styles.colonSeparator}>:</Text>
+                  <Text style={[styles.colonValue, styles.bold]}>{(day.date || '').toUpperCase()}</Text>
+                </View>
+                <View style={styles.colonRow}>
+                  <Text style={styles.colonLabel}>MASA</Text>
+                  <Text style={styles.colonSeparator}>:</Text>
+                  <Text style={[styles.colonValue, styles.bold]}>{(day.timeRange || '').toUpperCase()}</Text>
+                </View>
+                <View style={styles.colonRow}>
+                  <Text style={styles.colonLabel}>TEMPAT</Text>
+                  <Text style={styles.colonSeparator}>:</Text>
+                  <Text style={[styles.colonValue, styles.bold]}>{(day.venue || '').toUpperCase()}</Text>
+                </View>
+              </View>
 
-        <View style={styles.table}>
-          <View wrap={false} style={[styles.tableRow, styles.tableHeader]}>
-            <Text style={[styles.tableCell, styles.bold, { width: '30%', textAlign: 'center' }]}>MASA</Text>
-            <Text style={[styles.tableCellLast, styles.bold, { width: '70%', textAlign: 'center' }]}>AKTIVITI</Text>
-          </View>
-          {data.itinerary.activities.map((act, idx) => (
-            <View key={idx} wrap={false} style={idx === data.itinerary.activities.length - 1 ? styles.tableRowLast : styles.tableRow}>
-              <Text style={[styles.tableCell, { width: '30%', textAlign: 'center' }]}>{formatItineraryTime(act.time)}</Text>
-              <Text style={[styles.tableCellLast, { width: '70%', paddingLeft: 10 }]}>{act.activity}</Text>
+              <View style={styles.table}>
+                <View wrap={false} style={[styles.tableRow, styles.tableHeader]}>
+                  <Text style={[styles.tableCell, styles.bold, { width: '30%', textAlign: 'center' }]}>MASA</Text>
+                  <Text style={[styles.tableCellLast, styles.bold, { width: '70%', textAlign: 'center' }]}>AKTIVITI</Text>
+                </View>
+                {activities.map((act, idx) => (
+                  <View key={idx} wrap={false} style={idx === activities.length - 1 ? styles.tableRowLast : styles.tableRow}>
+                    <Text style={[styles.tableCell, { width: '30%', textAlign: 'center' }]}>{formatItineraryTime(act.time)}</Text>
+                    <Text style={[styles.tableCellLast, { width: '70%', paddingLeft: 10 }]}>{act.activity}</Text>
+                  </View>
+                ))}
+              </View>
             </View>
-          ))}
-        </View>
+          );
+        })}
       </Page>
 
       {/* Lampiran C - Kewangan */}

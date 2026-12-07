@@ -35,12 +35,10 @@ export const USIM_PRESETS = [
         advisor: { name: 'Prof. Madya Dr. Mohd Rushdan bin Mohd Jailani', role: 'Dekan', pejabat: 'Pusat Pembangunan Hal Ehwal Pelajar (PHEP)' },
         coordinator: { name: 'Encik Ahmad Farhan bin Zulkifli', role: 'Penasihat Kelab', pejabat: 'Pusat Pembangunan Hal Ehwal Pelajar (PHEP)' },
         director: { name: 'Muhammad Amirul bin Haziq', matric: '1220456' },
+        deputyDirector: { name: 'Muhammad Irfan bin Hakim', matric: '1220512' },
         secretary: { name: 'Nurul Izzah binti Ridzuan', matric: '1220789' },
+        treasurer: { name: 'Ahmad Danial bin Shamsul', matric: '1220112' },
         subCommittees: [
-          {
-            roleName: 'Bendahari Kehormat',
-            members: [{ name: 'Ahmad Danial bin Shamsul', matric: '1220112' }]
-          },
           {
             roleName: 'AJK Protokol & Jemputan',
             members: [
@@ -62,23 +60,35 @@ export const USIM_PRESETS = [
           }
         ]
       },
-      itinerary: {
-        date: '14 - 15 November 2026',
-        timeRange: '8:00 Pagi - 5:30 Petang',
-        venue: 'Kompleks Dewan Tuanku Canselor (DTC)',
-        activities: [
-          { time: '0800', activity: 'Pendaftaran Peserta dan Sarapan Pagi' },
-          { time: '0830', activity: 'Taklimat Program dan Sesi Suai Kenal' },
-          { time: '0930', activity: 'Slot 1: Kepimpinan Madani Berteraskan Integrasi Naqli & Aqli' },
-          { time: '1100', activity: 'Rehat Minum Pagi' },
-          { time: '1130', activity: 'Slot 2: Pengurusan Organisasi & Protokol Rasmi Universiti' },
-          { time: '1300', activity: 'Rehat, Makan Tengah Hari dan Solat Zohor Berjemaah' },
-          { time: '1430', activity: 'Slot 3: Bengkel Penyediaan Kertas Kerja & Pengurusan Kewangan' },
-          { time: '1630', activity: 'Pembentangan Simulasi Program & Resolusi' },
-          { time: '1700', activity: 'Majlis Perasmian Penutup & Sesi Bergambar' },
-          { time: '1730', activity: 'Bersurai' }
-        ]
-      },
+      itinerary: [
+        {
+          date: '14 November 2026 (Sabtu)',
+          timeRange: '8:00 Pagi - 5:30 Petang',
+          venue: 'Kompleks Dewan Tuanku Canselor (DTC)',
+          activities: [
+            { time: '0800', activity: 'Pendaftaran Peserta dan Sarapan Pagi' },
+            { time: '0830', activity: 'Taklimat Program dan Sesi Suai Kenal' },
+            { time: '0930', activity: 'Slot 1: Kepimpinan Madani Berteraskan Integrasi Naqli & Aqli' },
+            { time: '1100', activity: 'Rehat Minum Pagi' },
+            { time: '1130', activity: 'Slot 2: Pengurusan Organisasi & Protokol Rasmi Universiti' },
+            { time: '1300', activity: 'Rehat, Makan Tengah Hari dan Solat Zohor Berjemaah' },
+            { time: '1430', activity: 'Slot 3: Bengkel Penyediaan Kertas Kerja & Pengurusan Kewangan' },
+            { time: '1730', activity: 'Bersurai Hari Pertama' }
+          ]
+        },
+        {
+          date: '15 November 2026 (Ahad)',
+          timeRange: '8:30 Pagi - 1:00 Petang',
+          venue: 'Kompleks Dewan Tuanku Canselor (DTC)',
+          activities: [
+            { time: '0830', activity: 'Ketibaan Peserta dan Sarapan Pagi' },
+            { time: '0900', activity: 'Latihan Dalam Kumpulan (LDK): Simulasi Mesyuarat Agung' },
+            { time: '1030', activity: 'Pembentangan Simulasi Program & Resolusi' },
+            { time: '1200', activity: 'Majlis Perasmian Penutup & Sesi Bergambar' },
+            { time: '1300', activity: 'Makan Tengah Hari & Bersurai' }
+          ]
+        }
+      ],
       financials: {
         income: [
           { source: 'Peruntukan Tabung Aktiviti Pelajar (PHEP)', amount: 3500 },
@@ -160,7 +170,9 @@ export const USIM_PRESETS = [
         advisor: { name: 'Prof. ChM. Dr. Mohammad Noor Jalil', role: 'Dekan Fakulti Sains dan Teknologi', pejabat: 'Fakulti Sains dan Teknologi (FST)' },
         coordinator: { name: 'Dr. Nurul Halimatul Asma', role: 'Penyelaras Program', pejabat: 'Fakulti Sains dan Teknologi (FST)' },
         director: { name: 'Ahmad Faiz bin Khairuddin', matric: '1221567' },
+        deputyDirector: { name: 'Muhammad Aiman bin Razak', matric: '1221602' },
         secretary: { name: 'Nur Syuhada binti Mansor', matric: '1221890' },
+        treasurer: { name: 'Aisyah Humaira binti Zaini', matric: '1221745' },
         subCommittees: [
           {
             roleName: 'AJK Teknikal & Multimedia',
@@ -176,21 +188,23 @@ export const USIM_PRESETS = [
           }
         ]
       },
-      itinerary: {
-        date: '5 Disember 2026',
-        timeRange: '8:30 Pagi - 4:30 Petang',
-        venue: 'Dewan Kuliah Pusat 1 (DKP 1)',
-        activities: [
-          { time: '0830', activity: 'Pendaftaran Peserta dan Sarapan' },
-          { time: '0900', activity: 'Ucaptama: Halatuju AI & Keselamatan Siber Negara' },
-          { time: '1030', activity: 'Rehat Minum Pagi' },
-          { time: '1100', activity: 'Bengkel Praktikal: Pengesanan Kerentanan Siber' },
-          { time: '1300', activity: 'Makan Tengah Hari & Solat Zohor' },
-          { time: '1415', activity: 'Forum Panel: Peluang Kerjaya Masa Hadapan Bersama Pakar Industri' },
-          { time: '1600', activity: 'Sesi Soal Jawab & Majlis Penutup' },
-          { time: '1630', activity: 'Bersurai' }
-        ]
-      },
+      itinerary: [
+        {
+          date: '5 Disember 2026 (Sabtu)',
+          timeRange: '8:30 Pagi - 4:30 Petang',
+          venue: 'Dewan Kuliah Pusat 1 (DKP 1)',
+          activities: [
+            { time: '0830', activity: 'Pendaftaran Peserta dan Sarapan' },
+            { time: '0900', activity: 'Ucaptama: Halatuju AI & Keselamatan Siber Negara' },
+            { time: '1030', activity: 'Rehat Minum Pagi' },
+            { time: '1100', activity: 'Bengkel Praktikal: Pengesanan Kerentanan Siber' },
+            { time: '1300', activity: 'Makan Tengah Hari & Solat Zohor' },
+            { time: '1415', activity: 'Forum Panel: Peluang Kerjaya Masa Hadapan Bersama Pakar Industri' },
+            { time: '1600', activity: 'Sesi Soal Jawab & Majlis Penutup' },
+            { time: '1630', activity: 'Bersurai' }
+          ]
+        }
+      ],
       financials: {
         income: [
           { source: 'Peruntukan Tabung Amanah Fakulti FST', amount: 2000 },
@@ -265,7 +279,9 @@ export const USIM_PRESETS = [
         advisor: { name: 'Dr. Muhammad Hafiz bin Saleh', role: 'Pengarah Pusat Islam', pejabat: 'Pusat Islam / Kompleks Islam Tuanku Muhriz' },
         coordinator: { name: 'Ustaz Khairul Anuar bin Osman', role: 'Pegawai Hal Ehwal Pelajar', pejabat: 'Pusat Islam / Kompleks Islam Tuanku Muhriz' },
         director: { name: 'Muhammad Syafiq bin Zulkifli', matric: '1223011' },
+        deputyDirector: { name: 'Nurul Huda binti Ismail', matric: '1223028' },
         secretary: { name: 'Aimi Nadiah binti Azman', matric: '1223044' },
+        treasurer: { name: 'Muhammad Luqman bin Hassan', matric: '1223067' },
         subCommittees: [
           {
             roleName: 'AJK Kebajikan & Keselamatan',
@@ -281,21 +297,33 @@ export const USIM_PRESETS = [
           }
         ]
       },
-      itinerary: {
-        date: '17 - 18 Oktober 2026',
-        timeRange: '7:30 Pagi - 6:00 Petang',
-        venue: 'Kompleks Islam Tuanku Muhriz (KITM)',
-        activities: [
-          { time: '0730', activity: 'Pelepasan Konvoi Sukarelawan di Dataran Canselor' },
-          { time: '0830', activity: 'Ketibaan dan Taklimat Agihan Tugasan' },
-          { time: '0900', activity: 'Aktiviti Gotong-Royong Pembersihan & Baik Pulih Balai Komuniti' },
-          { time: '1230', activity: 'Makan Tengah Hari & Solat Zohor' },
-          { time: '1430', activity: 'Kelas Bimbingan Motivasi & Cilik Pintar Bersama Anak-Anak Asnaf' },
-          { time: '1630', activity: 'Penyampaian Kotak Rezeki Rahmah Kepada Keluarga Terpilih' },
-          { time: '1730', activity: 'Sesi Bergambar & Penutup' },
-          { time: '1800', activity: 'Perjalanan Pulang ke Kampus USIM' }
-        ]
-      },
+      itinerary: [
+        {
+          date: '17 Oktober 2026 (Sabtu)',
+          timeRange: '7:30 Pagi - 5:30 Petang',
+          venue: 'Kompleks Islam Tuanku Muhriz (KITM)',
+          activities: [
+            { time: '0730', activity: 'Pelepasan Konvoi Sukarelawan di Dataran Canselor' },
+            { time: '0830', activity: 'Ketibaan dan Taklimat Agihan Tugasan' },
+            { time: '0900', activity: 'Aktiviti Gotong-Royong Pembersihan & Baik Pulih Balai Komuniti' },
+            { time: '1230', activity: 'Makan Tengah Hari & Solat Zohor' },
+            { time: '1430', activity: 'Kelas Bimbingan Motivasi & Cilik Pintar Bersama Anak-Anak Asnaf' },
+            { time: '1730', activity: 'Rehat & Tamat Aktiviti Hari Pertama' }
+          ]
+        },
+        {
+          date: '18 Oktober 2026 (Ahad)',
+          timeRange: '8:00 Pagi - 2:00 Petang',
+          venue: 'Kompleks Islam Tuanku Muhriz (KITM)',
+          activities: [
+            { time: '0800', activity: 'Sarapan Pagi & Persiapan Sumbangan' },
+            { time: '0900', activity: 'Ziarah Mahabbah & Penyampaian Kotak Rezeki Rahmah Kepada Keluarga Terpilih' },
+            { time: '1130', activity: 'Majlis Penutup, Penyampaian Cenderamata & Sesi Bergambar' },
+            { time: '1300', activity: 'Makan Tengah Hari & Solat Zohor' },
+            { time: '1400', activity: 'Perjalanan Pulang ke Kampus USIM' }
+          ]
+        }
+      ],
       financials: {
         income: [
           { source: 'Peruntukan Pusat Islam USIM', amount: 2500 },

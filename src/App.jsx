@@ -12,7 +12,7 @@ import {
 } from './data/usimData';
 import { USIM_PRESETS } from './data/usimPresets';
 import { sanitizeName } from './utils/sanitize';
-import { Plus, Trash2, FileDown, Sparkles, RotateCcw, CheckCircle2, Wand2 } from 'lucide-react';
+import { Plus, Trash2, FileDown, Sparkles, RotateCcw, CheckCircle2, Wand2, CalendarPlus } from 'lucide-react';
 
 const defaultValues = {
   eventMeta: { programName: '', startDate: '', endDate: '', venue: '', organizer: '', collaborator: '', pax: '' },
@@ -23,10 +23,14 @@ const defaultValues = {
     advisor: { name: '', role: 'Dekan', pejabat: '' },
     coordinator: { name: '', role: 'Penasihat Kelab', pejabat: '' },
     director: { name: '', matric: '' },
+    deputyDirector: { name: '', matric: '' },
     secretary: { name: '', matric: '' },
+    treasurer: { name: '', matric: '' },
     subCommittees: [{ roleName: 'AJK Publisiti', members: [{ name: '', matric: '' }] }]
   },
-  itinerary: { date: '', timeRange: '', venue: '', activities: [{ time: '', activity: '' }] },
+  itinerary: [
+    { date: '', timeRange: '', venue: '', activities: [{ time: '', activity: '' }] }
+  ],
   financials: {
     income: [{ source: '', amount: 0 }],
     expenses: [{ category: 'Breakfast', item: '', calculation: '', amount: 0, fundSource: '' }]
@@ -36,6 +40,19 @@ const defaultValues = {
     reviewedBy: { name: '', role: 'Penasihat Program' }
   }
 };
+
+const OFFICIAL_ROLES = [
+  { key: 'patron', label: 'Penaung', placeholder: 'cth: Naib Canselor' },
+  { key: 'advisor', label: 'Penasihat', placeholder: 'cth: Dekan' },
+  { key: 'coordinator', label: 'Penyelaras', placeholder: 'cth: Penasihat Kelab' }
+];
+
+const CORE_COMMITTEE_ROLES = [
+  { key: 'director', label: '1. Pengarah' },
+  { key: 'deputyDirector', label: '2. Timbalan Pengarah' },
+  { key: 'secretary', label: '3. Setiausaha' },
+  { key: 'treasurer', label: '4. Bendahari' }
+];
 
 const extractPax = (calculation) => {
   if (!calculation) return 1;
@@ -58,7 +75,7 @@ const validateExpenseCap = (expense) => {
 };
 
 function App() {
-  const { register, control, handleSubmit, watch, setValue, reset, formState: { errors, isValid } } = useForm({
+  const { register, control, handleSubmit, watch, getValues, setValue, reset, formState: { errors, isValid } } = useForm({
     defaultValues,
     mode: 'onChange'
   });
@@ -113,7 +130,7 @@ function App() {
   const { fields: bgFields, append: appendBg, remove: removeBg } = useFieldArray({ control, name: "proposalDetails.background" });
   const { fields: objFields, append: appendObj, remove: removeObj } = useFieldArray({ control, name: "objectives" });
   const { fields: subCommFields, append: appendSubComm, remove: removeSubComm } = useFieldArray({ control, name: "committee.subCommittees" });
-  const { fields: actFields, append: appendAct, remove: removeAct } = useFieldArray({ control, name: "itinerary.activities" });
+  const { fields: itineraryFields, append: appendItineraryDay, remove: removeItineraryDay } = useFieldArray({ control, name: "itinerary" });
   const { fields: incFields, append: appendInc, remove: removeInc } = useFieldArray({ control, name: "financials.income" });
   const { fields: expFields, append: appendExp, remove: removeExp } = useFieldArray({ control, name: "financials.expenses" });
 
@@ -397,55 +414,77 @@ function App() {
                 <Sparkles size={13} className="text-purple-600" /> Isi Contoh Bahagian
               </button>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-              {['patron', 'advisor', 'coordinator', 'director', 'secretary'].map((role) => (
-                <div key={role} className="bg-gray-50 p-4 rounded-md border border-gray-100 shadow-sm">
-                  <h3 className="font-semibold text-gray-700 capitalize mb-2">{role}</h3>
-                  <div className="space-y-2">
-                    <div>
-                      <label className="text-xs text-gray-500">Nama</label>
-                      <input type="text" {...register(`committee.${role}.name`, { required: true })} 
-                        onBlur={(e) => handleNameBlur(`committee.${role}.name`, e.target.value)}
-                        className={inputClass} placeholder="Nama Penuh" />
-                    </div>
-                    {role === 'director' || role === 'secretary' ? (
+            <div className="mb-6">
+              <h3 className="font-semibold text-gray-800 mb-3">Pegawai Universiti</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {OFFICIAL_ROLES.map(({ key: role, label, placeholder }) => (
+                  <div key={role} className="bg-gray-50 p-4 rounded-md border border-gray-100 shadow-sm">
+                    <h4 className="font-semibold text-gray-700 mb-2">{label}</h4>
+                    <div className="space-y-2">
                       <div>
-                        <label className="text-xs text-gray-500">No. Matrik</label>
-                        <input type="text" {...register(`committee.${role}.matric`, { required: true })} className={inputClass} />
+                        <label className="text-xs text-gray-500">Nama</label>
+                        <input type="text" {...register(`committee.${role}.name`, { required: true })} 
+                          onBlur={(e) => handleNameBlur(`committee.${role}.name`, e.target.value)}
+                          className={inputClass} placeholder="Nama Penuh" />
                       </div>
-                    ) : (
-                      <>
+                      <div>
+                        <label className="text-xs text-gray-500">Jawatan/Peranan</label>
+                        <SuggestiveInput
+                          name={`committee.${role}.role`}
+                          control={control}
+                          options={USIM_ROLES[role] || []}
+                          placeholder={placeholder}
+                          rules={{ required: true }}
+                          className={inputClass}
+                          categoryName="Jawatan"
+                        />
+                      </div>
+                      {(role === 'advisor' || role === 'coordinator') && (
                         <div>
-                          <label className="text-xs text-gray-500">Jawatan/Peranan</label>
+                          <label className="text-xs text-gray-500">Pejabat/Jabatan</label>
                           <SuggestiveInput
-                            name={`committee.${role}.role`}
+                            name={`committee.${role}.pejabat`}
                             control={control}
-                            options={USIM_ROLES[role] || []}
-                            placeholder={`cth: ${role === 'patron' ? 'Naib Canselor' : role === 'advisor' ? 'Dekan' : 'Penasihat Kelab'}`}
+                            options={USIM_DEPARTMENTS}
+                            placeholder="cth: Pusat Pembangunan Hal Ehwal Pelajar (PHEP)"
                             rules={{ required: true }}
                             className={inputClass}
-                            categoryName="Jawatan"
+                            categoryName="Jabatan / Fakulti"
                           />
                         </div>
-                        {(role === 'advisor' || role === 'coordinator') && (
-                          <div>
-                            <label className="text-xs text-gray-500">Pejabat/Jabatan</label>
-                            <SuggestiveInput
-                              name={`committee.${role}.pejabat`}
-                              control={control}
-                              options={USIM_DEPARTMENTS}
-                              placeholder="cth: Pusat Pembangunan Hal Ehwal Pelajar (PHEP)"
-                              rules={{ required: true }}
-                              className={inputClass}
-                              categoryName="Jabatan / Fakulti"
-                            />
-                          </div>
-                        )}
-                      </>
-                    )}
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+            </div>
+
+            <div className="border-t pt-4 mb-6">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-semibold text-gray-800">Jawatankuasa Induk Pelajar</h3>
+                <span className="text-xs text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-0.5 rounded-full font-medium">
+                  Wajib Diisi
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {CORE_COMMITTEE_ROLES.map(({ key: role, label }) => (
+                  <div key={role} className="bg-gray-50 p-4 rounded-md border border-gray-100 shadow-sm">
+                    <h4 className="font-semibold text-gray-700 mb-2">{label}</h4>
+                    <div className="space-y-2">
+                      <div>
+                        <label className="text-xs text-gray-500">Nama</label>
+                        <input type="text" {...register(`committee.${role}.name`, { required: true })} 
+                          onBlur={(e) => handleNameBlur(`committee.${role}.name`, e.target.value)}
+                          className={inputClass} placeholder="Nama Penuh" />
+                      </div>
+                      <div>
+                        <label className="text-xs text-gray-500">No. Matrik</label>
+                        <input type="text" {...register(`committee.${role}.matric`, { required: true })} className={inputClass} placeholder="cth: 1220456" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="border-t pt-4">
@@ -500,45 +539,80 @@ function App() {
                 <Sparkles size={13} className="text-purple-600" /> Isi Contoh Bahagian
               </button>
             </div>
-            <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-3 mb-6">
-              <div>
-                <label className={labelClass}>Tarikh</label>
-                <input type="text" {...register("itinerary.date", { required: true })} className={inputClass} placeholder="cth: 12 Mac 2024" />
-              </div>
-              <div>
-                <label className={labelClass}>Masa</label>
-                <input type="text" {...register("itinerary.timeRange", { required: true })} className={inputClass} placeholder="cth: 8:00 Pagi - 5:00 Petang" />
-              </div>
-              <div>
-                <label className={labelClass}>Tempat</label>
-                <SuggestiveInput
-                  name="itinerary.venue"
-                  control={control}
-                  options={USIM_VENUES}
-                  placeholder="cth: Dewan Tuanku Canselor (DTC)"
-                  rules={{ required: true }}
-                  className={inputClass}
-                  categoryName="Tempat / Lokasi"
-                />
-              </div>
-            </div>
 
-            <div className="space-y-3">
-              {actFields.map((field, index) => (
-                <div key={field.id} className="flex gap-2 items-start">
-                  <div className="w-1/3">
-                    <input type="text" {...register(`itinerary.activities.${index}.time`, { required: true })} className={inputClass} placeholder="Masa (cth: 0800)" />
+            <div className="space-y-6">
+              {itineraryFields.map((dayField, dayIndex) => (
+                <div key={dayField.id} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                  <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-200">
+                    <h3 className="font-semibold text-gray-800">Hari {dayIndex + 1}</h3>
+                    {itineraryFields.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeItineraryDay(dayIndex)}
+                        className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded-md transition"
+                        title="Padam Hari Ini"
+                      >
+                        <Trash2 size={15} /> Padam Hari
+                      </button>
+                    )}
                   </div>
-                  <div className="w-2/3">
-                    <input type="text" {...register(`itinerary.activities.${index}.activity`, { required: true })} className={inputClass} placeholder="Aktiviti" />
+
+                  <div className="grid grid-cols-1 gap-y-4 gap-x-4 sm:grid-cols-3 mb-5">
+                    <div>
+                      <label className={labelClass}>Tarikh</label>
+                      <input
+                        type="text"
+                        {...register(`itinerary.${dayIndex}.date`, { required: true })}
+                        className={inputClass}
+                        placeholder="cth: 12 Mac 2026 (Sabtu)"
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Masa</label>
+                      <input
+                        type="text"
+                        {...register(`itinerary.${dayIndex}.timeRange`, { required: true })}
+                        className={inputClass}
+                        placeholder="cth: 8:00 Pagi - 5:00 Petang"
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Tempat</label>
+                      <SuggestiveInput
+                        name={`itinerary.${dayIndex}.venue`}
+                        control={control}
+                        options={USIM_VENUES}
+                        placeholder="cth: Dewan Tuanku Canselor (DTC)"
+                        rules={{ required: true }}
+                        className={inputClass}
+                        categoryName="Tempat / Lokasi"
+                      />
+                    </div>
                   </div>
-                  <button type="button" onClick={() => removeAct(index)} className="mt-1 p-2 text-red-600 hover:bg-red-50 rounded-md">
-                    <Trash2 size={18} />
-                  </button>
+
+                  <ItineraryDayActivities
+                    dayIndex={dayIndex}
+                    control={control}
+                    register={register}
+                    inputClass={inputClass}
+                  />
                 </div>
               ))}
-              <button type="button" onClick={() => appendAct({ time: '', activity: '' })} className="mt-2 inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-full shadow-sm text-white bg-purple-600 hover:bg-purple-700">
-                <Plus size={14} className="mr-1" /> Tambah Aktiviti
+
+              <button
+                type="button"
+                onClick={() => {
+                  const previousVenue = getValues(`itinerary.${itineraryFields.length - 1}.venue`) || getValues('eventMeta.venue') || '';
+                  appendItineraryDay({
+                    date: '',
+                    timeRange: '',
+                    venue: previousVenue,
+                    activities: [{ time: '', activity: '' }]
+                  });
+                }}
+                className="inline-flex items-center px-4 py-2 border border-transparent text-xs font-medium rounded-full shadow-sm text-white bg-indigo-600 hover:bg-indigo-700"
+              >
+                <CalendarPlus size={15} className="mr-1.5" /> Tambah Tarikh / Hari Baharu
               </button>
             </div>
           </div>
@@ -756,6 +830,54 @@ function SubCommitteeMembers({ subIndex, control, register, inputClass, handleNa
       ))}
       <button type="button" onClick={() => append({ name: '', matric: '' })} className="text-xs text-indigo-600 hover:text-indigo-800 font-medium">
         + Tambah Ahli
+      </button>
+    </div>
+  );
+}
+
+// Sub-component to handle nested field array for Itinerary day activities
+function ItineraryDayActivities({ dayIndex, control, register, inputClass }) {
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: `itinerary.${dayIndex}.activities`
+  });
+
+  return (
+    <div className="space-y-3">
+      {fields.map((field, index) => (
+        <div key={field.id} className="flex gap-2 items-start">
+          <div className="w-1/3">
+            <input
+              type="text"
+              {...register(`itinerary.${dayIndex}.activities.${index}.time`, { required: true })}
+              className={inputClass}
+              placeholder="Masa (cth: 0800)"
+            />
+          </div>
+          <div className="w-2/3">
+            <input
+              type="text"
+              {...register(`itinerary.${dayIndex}.activities.${index}.activity`, { required: true })}
+              className={inputClass}
+              placeholder="Aktiviti"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => remove(index)}
+            className="mt-1 p-2 text-red-600 hover:bg-red-50 rounded-md"
+            title="Padam Aktiviti"
+          >
+            <Trash2 size={18} />
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => append({ time: '', activity: '' })}
+        className="mt-2 inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-full shadow-sm text-white bg-purple-600 hover:bg-purple-700"
+      >
+        <Plus size={14} className="mr-1" /> Tambah Aktiviti
       </button>
     </div>
   );
