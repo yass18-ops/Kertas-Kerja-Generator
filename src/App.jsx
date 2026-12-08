@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import PaperWorkDocument from './components/PaperWorkDocument';
@@ -12,34 +12,29 @@ import {
 } from './data/usimData';
 import { USIM_PRESETS } from './data/usimPresets';
 import { sanitizeName } from './utils/sanitize';
-import { Plus, Trash2, FileDown, Sparkles, RotateCcw, CheckCircle2, Wand2, CalendarPlus } from 'lucide-react';
+import {
+  createDefaultPaperworkData,
+  normalizePaperworkData,
+  validatePaperworkData,
+  buildExportPayload
+} from './utils/paperworkSchema';
+import {
+  Plus,
+  Trash2,
+  FileDown,
+  Sparkles,
+  RotateCcw,
+  CheckCircle2,
+  AlertCircle,
+  Wand2,
+  CalendarPlus,
+  Download,
+  Upload,
+  FileJson,
+  ClipboardPaste
+} from 'lucide-react';
 
-const defaultValues = {
-  eventMeta: { programName: '', startDate: '', endDate: '', venue: '', organizer: '', collaborator: '', pax: '' },
-  proposalDetails: { purpose: '', synopsis: '', background: [''] },
-  objectives: [{ description: '' }],
-  committee: {
-    patron: { name: '', role: 'Naib Canselor' },
-    advisor: { name: '', role: 'Dekan', pejabat: '' },
-    coordinator: { name: '', role: 'Penasihat Kelab', pejabat: '' },
-    director: { name: '', matric: '' },
-    deputyDirector: { name: '', matric: '' },
-    secretary: { name: '', matric: '' },
-    treasurer: { name: '', matric: '' },
-    subCommittees: [{ roleName: 'AJK Publisiti', members: [{ name: '', matric: '' }] }]
-  },
-  itinerary: [
-    { date: '', timeRange: '', venue: '', activities: [{ time: '', activity: '' }] }
-  ],
-  financials: {
-    income: [{ source: '', amount: 0 }],
-    expenses: [{ category: 'Breakfast', item: '', calculation: '', amount: 0, fundSource: '' }]
-  },
-  signatures: {
-    preparedBy: { name: '', role: 'Pengarah Program' },
-    reviewedBy: { name: '', role: 'Penasihat Program' }
-  }
-};
+const defaultValues = createDefaultPaperworkData();
 
 const OFFICIAL_ROLES = [
   { key: 'patron', label: 'Penaung', placeholder: 'cth: Naib Canselor' },
@@ -54,28 +49,8 @@ const CORE_COMMITTEE_ROLES = [
   { key: 'treasurer', label: '4. Bendahari' }
 ];
 
-const extractPax = (calculation) => {
-  if (!calculation) return 1;
-  const match = calculation.match(/(\d+)\s*(?:orang|pax|peserta|ajk|jemputan)?/i);
-  return match ? parseInt(match[1], 10) : 1;
-};
-
-const validateExpenseCap = (expense) => {
-  if (!expense.amount || !expense.calculation || !expense.category) return true;
-  const pax = extractPax(expense.calculation);
-  const costPerPax = parseFloat(expense.amount) / pax;
-  
-  if (expense.category.toLowerCase() === 'breakfast' && costPerPax > 4.0) {
-    return 'Melebihi had RM4.00/pax untuk sarapan';
-  }
-  if ((expense.category.toLowerCase() === 'lunch' || expense.category.toLowerCase() === 'dinner') && costPerPax > 7.0) {
-    return `Melebihi had RM7.00/pax untuk ${expense.category}`;
-  }
-  return true;
-};
-
 function App() {
-  const { register, control, handleSubmit, watch, getValues, setValue, reset, formState: { errors, isValid } } = useForm({
+  const { register, control, handleSubmit, watch, getValues, setValue, reset, trigger, formState: { isValid } } = useForm({
     defaultValues,
     mode: 'onChange'
   });
@@ -83,6 +58,16 @@ function App() {
   const [formData, setFormData] = useState(null);
   const [selectedPresetId, setSelectedPresetId] = useState(USIM_PRESETS[0].id);
   const [autoFillNotice, setAutoFillNotice] = useState(null);
+  const [importError, setImportError] = useState(null);
+  const [showPasteJson, setShowPasteJson] = useState(false);
+  const [pastedJsonText, setPastedJsonText] = useState('');
+  const fileInputRef = useRef(null);
+
+  const showNotice = (message, duration = 5000) => {
+    setImportError(null);
+    setAutoFillNotice(message);
+    setTimeout(() => setAutoFillNotice(null), duration);
+  };
 
   const getSectionTitle = (key) => {
     const map = {
@@ -102,26 +87,89 @@ function App() {
     const clonedData = JSON.parse(JSON.stringify(preset.data));
     reset(clonedData);
     setFormData(clonedData);
-    setAutoFillNotice(`Semua bahagian borang berjaya diisi secara automatik dengan contoh: "${preset.title}"!`);
-    setTimeout(() => setAutoFillNotice(null), 6000);
+    showNotice(`Semua bahagian borang berjaya diisi secara automatik dengan contoh: "${preset.title}"!`, 6000);
   };
 
   const handleSectionAutoFill = (sectionKey) => {
     const currentPreset = USIM_PRESETS.find(p => p.id === selectedPresetId) || USIM_PRESETS[0];
     const sectionData = JSON.parse(JSON.stringify(currentPreset.data[sectionKey]));
     setValue(sectionKey, sectionData, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
-    setAutoFillNotice(`Bahagian "${getSectionTitle(sectionKey)}" berjaya diisi dengan contoh (${currentPreset.title}).`);
-    setTimeout(() => setAutoFillNotice(null), 4000);
+    showNotice(`Bahagian "${getSectionTitle(sectionKey)}" berjaya diisi dengan contoh (${currentPreset.title}).`, 4000);
   };
 
   const handleClearForm = () => {
     if (window.confirm('Adakah anda pasti ingin mengosongkan semua ruangan borang?')) {
-      const emptyValues = JSON.parse(JSON.stringify(defaultValues));
+      const emptyValues = createDefaultPaperworkData();
       reset(emptyValues);
       setFormData(null);
-      setAutoFillNotice('Semua ruangan borang telah dikosongkan.');
-      setTimeout(() => setAutoFillNotice(null), 3000);
+      showNotice('Semua ruangan borang telah dikosongkan.', 3000);
     }
+  };
+
+  const handleExportJson = (sourceData = null) => {
+    const rawValues = sourceData || getValues();
+    const payload = buildExportPayload(rawValues);
+    const programSlug = (payload.data.eventMeta.programName || 'Program')
+      .trim()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/\s+/g, '_') || 'Program';
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Kertas_Kerja_${programSlug}_data.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showNotice(`Data mentah berjaya dieksport sebagai fail JSON (Kertas_Kerja_${programSlug}_data.json).`, 5000);
+  };
+
+  const applyImportedJson = async (jsonText, sourceLabel = 'JSON') => {
+    try {
+      const parsed = JSON.parse(jsonText);
+      const normalized = normalizePaperworkData(parsed);
+      const validation = validatePaperworkData(normalized);
+      reset(normalized);
+      await trigger();
+      if (validation.valid) {
+        setFormData(normalized);
+        showNotice(`Data daripada ${sourceLabel} berjaya diimport dan sedia untuk dijana sebagai PDF!`, 6000);
+      } else {
+        setFormData(null);
+        showNotice(
+          `Data daripada ${sourceLabel} berjaya diimport. Sila lengkapkan ${validation.errors.length} ruangan wajib yang masih kosong sebelum menjana PDF.`,
+          7000
+        );
+      }
+      setShowPasteJson(false);
+      setPastedJsonText('');
+    } catch (err) {
+      setAutoFillNotice(null);
+      setImportError(`Gagal mengimport ${sourceLabel}: ${err.message}`);
+    }
+  };
+
+  const handleFileImport = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      applyImportedJson(String(e.target?.result || ''), `fail "${file.name}"`);
+    };
+    reader.onerror = () => {
+      setImportError(`Gagal membaca fail "${file.name}".`);
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  };
+
+  const handlePasteImport = () => {
+    if (!pastedJsonText.trim()) {
+      setImportError('Sila tampal teks JSON terlebih dahulu.');
+      return;
+    }
+    applyImportedJson(pastedJsonText, 'teks JSON');
   };
 
   const incomeList = watch("financials.income") || [];
@@ -146,7 +194,6 @@ function App() {
   const inputClass = "mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm p-2 border";
   const labelClass = "block text-sm font-medium text-gray-700";
   const cardClass = "bg-white shadow rounded-lg p-6 mb-6 border-t-4 border-purple-500";
-  const titleClass = "text-xl font-bold text-gray-900 mb-4";
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8 font-sans">
@@ -230,6 +277,105 @@ function App() {
             ))}
           </div>
         </div>
+
+        {/* Import / Export Raw JSON Data Bar */}
+        <div className="bg-white rounded-xl shadow border border-gray-200 p-4 mb-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <FileJson className="text-indigo-600 h-5 w-5 mt-0.5 flex-shrink-0" />
+              <div>
+                <h2 className="text-sm font-bold text-gray-900">Import & Eksport Data Mentah (JSON)</h2>
+                <p className="text-xs text-gray-500">
+                  Muat turun data borang sebagai fail JSON untuk dikongsi atau diedit semula, atau import fail/teks JSON terus ke dalam borang tanpa salin tampal satu per satu.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleFileImport}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-lg border border-indigo-200 transition"
+              >
+                <Upload size={14} /> Import Fail (.json)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPasteJson(prev => !prev);
+                  setImportError(null);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-semibold rounded-lg border border-purple-200 transition"
+              >
+                <ClipboardPaste size={14} /> Tampal JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExportJson()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-lg border border-emerald-200 transition"
+              >
+                <Download size={14} /> Eksport Data (.json)
+              </button>
+            </div>
+          </div>
+
+          {showPasteJson && (
+            <div className="mt-4 pt-4 border-t border-gray-100 space-y-2">
+              <label className="block text-xs font-medium text-gray-700">
+                Tampal data mentah JSON (hasil daripada eksport borang atau ejen AI / MCP):
+              </label>
+              <textarea
+                rows={6}
+                value={pastedJsonText}
+                onChange={(e) => setPastedJsonText(e.target.value)}
+                placeholder='{"eventMeta": {"programName": "..."}, ...}'
+                className="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-xs font-mono p-2.5 border bg-gray-50"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPasteJson(false);
+                    setPastedJsonText('');
+                  }}
+                  className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-800 rounded-md"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePasteImport}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-md shadow-sm transition"
+                >
+                  <Upload size={13} /> Muat Masuk ke Borang
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Import Error Notice */}
+        {importError && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center justify-between text-red-800 text-sm">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="text-red-600 h-5 w-5 flex-shrink-0" />
+              <span>{importError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setImportError(null)}
+              className="text-red-600 hover:text-red-800 text-xs font-semibold ml-3"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
 
         {/* Auto Fill Toast/Alert Notice */}
         {autoFillNotice && (
@@ -656,59 +802,55 @@ function App() {
             <div>
               <h3 className="text-lg font-semibold text-gray-800 mb-3">Perbelanjaan</h3>
               <div className="space-y-4">
-                {expFields.map((field, index) => {
-                  const errorMsg = errors?.financials?.expenses?.[index]?.amount?.message;
-                  return (
-                    <div key={field.id} className="bg-gray-50 p-4 rounded-md border border-gray-200">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-start">
-                        <div>
-                          <label className="text-xs text-gray-500">Kategori</label>
-                          <select {...register(`financials.expenses.${index}.category`, { required: true })} className={inputClass}>
-                            <option value="Breakfast">Sarapan (Max RM4/pax)</option>
-                            <option value="Lunch">Makan Tengahari (Max RM7/pax)</option>
-                            <option value="Dinner">Makan Malam (Max RM7/pax)</option>
-                            <option value="Logistik">Logistik</option>
-                            <option value="Cenderamata">Cenderamata</option>
-                            <option value="Lain-lain">Lain-lain</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="text-xs text-gray-500">Perkara</label>
-                          <input type="text" {...register(`financials.expenses.${index}.item`, { required: true })} className={inputClass} placeholder="cth: Makanan Peserta" />
-                        </div>
-                        <div>
-                          <label className="text-xs text-gray-500">Pengiraan (Masukkan pax)</label>
-                          <input type="text" {...register(`financials.expenses.${index}.calculation`, { required: true })} className={inputClass} placeholder="cth: 100 pax x RM 4" />
-                        </div>
-                        <div>
-                          <label className="text-xs text-gray-500">Sumber Peruntukan</label>
-                          <select {...register(`financials.expenses.${index}.fundSource`, { required: true })} className={inputClass}>
-                            <option value="">-- Pilih Sumber --</option>
-                            {incomeSources.map((src, sIdx) => (
-                              <option key={sIdx} value={src}>{src}</option>
-                            ))}
-                            {incomeSources.length === 0 && <option value="Peruntukan Mengurus">Peruntukan Mengurus</option>}
-                          </select>
-                        </div>
-                        <div className="flex gap-2">
-                          <div className="flex-1">
-                            <label className="text-xs text-gray-500">Jumlah (RM)</label>
-                            <input type="number" step="0.01" 
-                                   {...register(`financials.expenses.${index}.amount`, { 
-                                      required: true,
-                                      validate: (val, formValues) => validateExpenseCap(formValues.financials.expenses[index]) 
-                                   })} 
-                                   className={`${inputClass} ${errorMsg ? 'border-red-500 ring-red-500' : ''}`} />
-                          </div>
-                          <button type="button" onClick={() => removeExp(index)} className="mt-6 p-2 text-red-600 hover:bg-red-100 rounded-md h-fit">
-                            <Trash2 size={18} />
-                          </button>
-                        </div>
+                {expFields.map((field, index) => (
+                  <div key={field.id} className="bg-gray-50 p-4 rounded-md border border-gray-200">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-start">
+                      <div>
+                        <label className="text-xs text-gray-500">Kategori</label>
+                        <select {...register(`financials.expenses.${index}.category`, { required: true })} className={inputClass}>
+                          <option value="Breakfast">Sarapan</option>
+                          <option value="Lunch">Makan Tengahari</option>
+                          <option value="Dinner">Makan Malam</option>
+                          <option value="Logistik">Logistik</option>
+                          <option value="Cenderamata">Cenderamata</option>
+                          <option value="Lain-lain">Lain-lain</option>
+                        </select>
                       </div>
-                      {errorMsg && <p className="mt-1 text-sm text-red-600">{errorMsg}</p>}
+                      <div>
+                        <label className="text-xs text-gray-500">Perkara</label>
+                        <input type="text" {...register(`financials.expenses.${index}.item`, { required: true })} className={inputClass} placeholder="cth: Makanan Peserta" />
+                      </div>
+                      <div>
+                        <label className="text-xs text-gray-500">Pengiraan</label>
+                        <input type="text" {...register(`financials.expenses.${index}.calculation`, { required: true })} className={inputClass} placeholder="cth: 100 pax x RM 10" />
+                      </div>
+                      <div>
+                        <label className="text-xs text-gray-500">Sumber Peruntukan</label>
+                        <select {...register(`financials.expenses.${index}.fundSource`, { required: true })} className={inputClass}>
+                          <option value="">-- Pilih Sumber --</option>
+                          {incomeSources.map((src, sIdx) => (
+                            <option key={sIdx} value={src}>{src}</option>
+                          ))}
+                          {incomeSources.length === 0 && <option value="Peruntukan Mengurus">Peruntukan Mengurus</option>}
+                        </select>
+                      </div>
+                      <div className="flex gap-2">
+                        <div className="flex-1">
+                          <label className="text-xs text-gray-500">Jumlah (RM)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            {...register(`financials.expenses.${index}.amount`, { required: true })}
+                            className={inputClass}
+                          />
+                        </div>
+                        <button type="button" onClick={() => removeExp(index)} className="mt-6 p-2 text-red-600 hover:bg-red-100 rounded-md h-fit">
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
                 <button type="button" onClick={() => appendExp({ category: 'Breakfast', item: '', calculation: '', amount: 0, fundSource: '' })} className="mt-2 inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-full shadow-sm text-white bg-red-600 hover:bg-red-700">
                   <Plus size={14} className="mr-1" /> Tambah Perbelanjaan
                 </button>
@@ -780,9 +922,17 @@ function App() {
           </div>
 
           {/* Submit Actions */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center py-6 border-t border-gray-200">
+          <div className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center items-center py-6 border-t border-gray-200">
             <button type="submit" disabled={!isValid} className="w-full sm:w-auto inline-flex justify-center items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:bg-gray-400 disabled:cursor-not-allowed">
               Jana Dokumen Preview
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleExportJson(formData || getValues())}
+              className="w-full sm:w-auto inline-flex justify-center items-center px-5 py-3 border border-indigo-300 text-base font-medium rounded-md shadow-sm text-indigo-700 bg-white hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+            >
+              <Download className="mr-2" size={18} /> Muat Turun Data (.json)
             </button>
             
             {formData && (
